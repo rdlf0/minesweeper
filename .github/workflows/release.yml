@@ -151,18 +151,25 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0        # the version is derived from the tag list
 
-      - name: Set up Git and GPG
+      - name: Set up Git
+        env:
+          SSH_SIGNING_KEY: ${{ secrets.SSH_SIGNING_KEY }}
         run: |
           set -euo pipefail
 
           git config --local user.email "r.stoyanov@outlook.com"
           git config --local user.name "Radoslav Stoyanov"
 
-          echo -n "${{ secrets.GPG_PRIVATE_KEY }}" | base64 --decode | gpg --import
-          gpg -k
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf "%s\n" "$SSH_SIGNING_KEY" > ~/.ssh/signing_key
+          chmod 600 ~/.ssh/signing_key
 
+          ssh-keygen -y -f ~/.ssh/signing_key > ~/.ssh/signing_key.pub
+          chmod 644 ~/.ssh/signing_key.pub
+
+          git config --local gpg.format ssh
+          git config --local user.signingkey ~/.ssh/signing_key.pub
           git config --local tag.gpgsign true
-          git config --local user.signingkey "${{ secrets.GPG_KEY_ID }}"
 
       - name: Get current version
         id: current_version
